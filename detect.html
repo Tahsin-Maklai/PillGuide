@@ -20,17 +20,15 @@
       <div class="uploader">
         <label class="file bounce-hover">
           <input id="fileInput" type="file" accept="image/*" />
-          <span>Click or drop to upload a pill photo</span>
+          <span>Click or drop to upload a pill/label photo</span>
         </label>
 
         <button id="analyzeBtn" class="btn" disabled>
-          Analyze with Gemini
+          Analyze (OCR)
         </button>
       </div>
 
-      <div id="dropZone" class="dropzone" aria-hidden="true">
-        Drop image here
-      </div>
+      <div id="dropZone" class="dropzone" aria-hidden="true">Drop image here</div>
 
       <div id="previewWrap" class="preview hidden">
         <img id="preview" alt="Selected image preview" />
@@ -41,7 +39,6 @@
 
     <section id="results" class="card hidden">
       <h3>Results</h3>
-
       <div class="result-grid">
         <div class="facts">
           <div id="visionText"></div>
@@ -51,16 +48,18 @@
         <div>
           <div id="aiSummary"></div>
           <div class="warnbox">
-            Always check labels and consult a healthcare professional for advice tailored to you.
+            Information only — always check labels and consult a healthcare professional.
           </div>
         </div>
       </div>
     </section>
   </main>
 
-  <footer>Data: RxNav/RxImage/openFDA • AI: Gemini</footer>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <footer>Data: RxNav / RxImage / openFDA / Health Canada DPD</footer>
 
-  <script src="app.js"></script>
+  <!-- Tesseract.js for client-side OCR -->
+  <script src="https://unpkg.com/tesseract.js@5.0.5/dist/tesseract.min.js"></script>
+
+  <script src="./Javascript/app.js"></script>
 </body>
 </html>
