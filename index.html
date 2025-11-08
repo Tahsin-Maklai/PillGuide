@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PillGuide</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="./Styles/Style.css" />
 </head>
 <body class="container">
   <header>
@@ -13,15 +13,36 @@
   </header>
 
   <main>
+    <section class="hero">
+      <div class="media">
+        <div>
+          <h2>Welcome to PillGuide</h2>
+          <p>
+            Upload a clear picture of a pill or its package. We’ll read the imprint,
+            match it to official drug data, and give you a friendly summary with key warnings.
+          </p>
+          <div class="badge" aria-live="polite">⚠ Not medical advice</div>
+          <div style="margin-top:14px">
+            <a class="btn" href="detect.html">Get started</a>
+          </div>
+        </div>
+
+        <!-- Decorative royalty-free placeholder; replace if you want -->
+        <img
+          src="https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?q=80&w=900&auto=format&fit=crop"
+          alt="Assorted medicine pills on a table"
+        />
+      </div>
+    </section>
+
     <section class="card">
-      <h2>Welcome to PillGuide</h2>
-      <p>
-        Upload a clear picture of a pill or its package. We’ll read the imprint/text,
-        match it to official drug data, and show what it’s used for, key warnings,
-        and other essentials — all summarized in simple language.
-      </p>
-      <p class="fineprint">Not medical advice. Always consult a healthcare professional.</p>
-      <a class="btn" href="detect.html">Get started</a>
+      <h3>How it works</h3>
+      <ul class="steps">
+        <li>Upload photo</li>
+        <li>Gemini reads imprint (Vision)</li>
+        <li>We fetch FDA info</li>
+        <li>You get a simple, safe summary</li>
+      </ul>
     </section>
   </main>
 

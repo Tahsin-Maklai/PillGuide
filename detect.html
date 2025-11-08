@@ -5,38 +5,60 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PillGuide • Identify</title>
   <link rel="stylesheet" href="styles.css" />
-  <!-- Tesseract.js (client-side OCR) -->
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body class="container">
-  <header><a href="index.html" class="link">&larr; Back</a></header>
+  <header>
+    <a class="link" href="index.html" aria-label="Back to home">← Back</a>
+  </header>
 
   <main>
     <h2>Identify a Medicine</h2>
 
-    <section class="card">
-      <label class="file">
-        <input id="fileInput" type="file" accept="image/*" />
-        <span>Upload pill photo</span>
-      </label>
-      <button id="analyzeBtn" class="btn" disabled>Analyze Image</button>
+    <section class="card focusable" tabindex="0">
+      <div class="badge">💡 Tip: good lighting and sharp focus improve results.</div>
 
-      <div id="previewWrap" class="preview hidden">
-        <img id="preview" alt="preview" />
+      <div class="uploader">
+        <label class="file bounce-hover">
+          <input id="fileInput" type="file" accept="image/*" />
+          <span>Click or drop to upload a pill photo</span>
+        </label>
+
+        <button id="analyzeBtn" class="btn" disabled>
+          Analyze with Gemini
+        </button>
       </div>
 
-      <div id="status" class="status"></div>
+      <div id="dropZone" class="dropzone" aria-hidden="true">
+        Drop image here
+      </div>
+
+      <div id="previewWrap" class="preview hidden">
+        <img id="preview" alt="Selected image preview" />
+      </div>
+
+      <div id="status" class="status" aria-live="polite"></div>
     </section>
 
     <section id="results" class="card hidden">
       <h3>Results</h3>
-      <div id="ocrText"></div>
-      <div id="drugFacts"></div>
-      <div id="aiSummary"></div>
+
+      <div class="result-grid">
+        <div class="facts">
+          <div id="visionText"></div>
+          <div id="drugFacts"></div>
+        </div>
+
+        <div>
+          <div id="aiSummary"></div>
+          <div class="warnbox">
+            Always check labels and consult a healthcare professional for advice tailored to you.
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 
-  <footer>Not medical advice • Data: RxNav/RxImage/openFDA</footer>
+  <footer>Data: RxNav/RxImage/openFDA • AI: Gemini</footer>
 
   <script src="app.js"></script>
 </body>
