@@ -1,0 +1,13 @@
+:root { --bg:#0b1020; --card:#121832; --txt:#f6f8ff; --acc:#7aa2ff; }
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 system-ui}
+.container{max-width:880px;margin:0 auto;padding:24px}
+header,footer{opacity:.8}
+h1{margin:0 0 8px} .tagline{margin-top:0;opacity:.9}
+.card{background:var(--card);padding:20px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);margin:16px 0}
+.btn{display:inline-block;background:var(--acc);color:#0a0f20;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:700;border:0;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.file input{display:none} .file span{display:inline-block;border:2px dashed #4d5c9a;padding:14px 16px;border-radius:10px;cursor:pointer}
+.preview img{max-width:100%;border-radius:12px;margin-top:12px}
+.hidden{display:none} .status{margin-top:10px;opacity:.9}
+.link{color:#aebdff}
+.fineprint{opacity:.8;font-size:.9em}
