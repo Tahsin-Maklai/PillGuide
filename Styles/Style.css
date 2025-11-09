@@ -135,5 +135,50 @@ footer{margin-top:20px; color:var(--muted); font-size:.92rem}
 
 /* utility */
 .hidden{display:none}
+/* === Simple Play / Stop Buttons === */
+#ttsPlay, #ttsStop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  font-weight: 600;
+  font-size: 1rem;
+  padding: 0.7em 1.3em;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: all var(--speed) ease;
+  margin-right: 0.6em;
+}
+
+/* Play = blue-purple gradient */
+#ttsPlay {
+  background: linear-gradient(135deg, var(--brand1), var(--brand2));
+  color: #0b1020;
+  box-shadow: 0 8px 20px rgba(122,162,255,.35);
+}
+#ttsPlay:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(122,162,255,.45);
+}
+
+/* Stop = red gradient */
+#ttsStop {
+  background: linear-gradient(135deg, #ff6b88, #ff3b5e);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(255,107,136,.35);
+}
+#ttsStop:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(255,107,136,.5);
+}
+
+/* Status text */
+#tts-status {
+  display: inline-block;
+  margin-left: 0.8em;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
 
 
