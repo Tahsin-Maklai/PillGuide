@@ -1,5 +1,6 @@
-/** [ADDED] import Gemini helper (detect.html must load this file with type="module") */
-import { summarizeWithGemini } from "./gemini.js";
+/** [ADDED] import Gemini helpers (detect.html must load this file with type="module") */
+import { summarizeWithGemini, initReadoutButton } from "./gemini.js";
+
 
 // ---------- app.js ----------
 'use strict';
@@ -19,6 +20,9 @@ const drugFacts   = document.getElementById('drugFacts');
 let imageBlob = null;
 /** [ADDED] simple “in flight” flag to avoid accidental double-runs */
 let isRunning = false;
+/** [ADDED] store latest Gemini summary for TTS */
+let lastSummary = null;
+window.lastSummary = null;
 
 // ---------- Only query openFDA when a real drug name shows up ----------
 const DRUG_REGEX = /(motrin|advil|tylenol|aleve|aspirin|ibuprofen|acetaminophen|paracetamol|naproxen)/i;
@@ -55,6 +59,8 @@ async function runOCR() {
   /** [ADDED] clear previous outputs so you don’t see duplicates */
   if (aiSummary) aiSummary.innerHTML = '';
   if (drugFacts) drugFacts.innerHTML = '';
+  lastSummary = null;                 // [ADDED] clear old TTS source
+  window.lastSummary = null; 
 
   analyzeBtn.disabled = true;
   statusEl.textContent = 'Uploading to OCR.Space…';
@@ -158,9 +164,13 @@ async function searchFDA(drugTerm) {
         if (aiSummary) aiSummary.innerHTML = ''; // clear any old content
 
         const ocrText = document.querySelector('#visionText pre')?.textContent || '';
-        const summary = await summarizeWithGemini({ ocrText, fdaItem });
 
-        renderAISummary(summary); // renders into #aiSummary
+        // [ADDED] summarize, keep for TTS, and render
+        const summary = await summarizeWithGemini({ ocrText, fdaItem });
+        lastSummary = summary;
+        window.lastSummary = summary;   // add
+        renderAISummary(summary);
+
         statusEl.textContent = 'Gemini summary ready!';
       } catch (e) {
         console.error(e);
@@ -235,3 +245,118 @@ function renderAISummary(s) {
     aiSummary.innerHTML = html;
   }
 }
+
+// ---------- Read Aloud button hookup (Start/Stop) ----------
+initReadoutButton({
+  buttonId: "readBtn",
+  getSummary: () => lastSummary,
+  ttsOptions: { rate: 1.0, pitch: 1.0, volume: 1.0 } // tweak if you want
+});
+// ---------- SIMPLE TTS: Play + Stop ----------
+// ---------- SIMPLE TTS: Play + Stop ----------
+(() => {
+  if (!('speechSynthesis' in window)) {
+    const s = document.getElementById('tts-status');
+    if (s) s.textContent = 'Text-to-speech not supported in this browser.';
+    return;
+  }
+
+  const btnPlay  = document.getElementById('ttsPlay');
+  const btnStop  = document.getElementById('ttsStop');
+  const statusEl = document.getElementById('tts-status');
+
+  let stopRequested = false;     // <-- guard to prevent onend from chaining
+  let currentUtterance = null;   // <-- track the active utterance
+
+  function setStatus(msg) {
+    if (statusEl) statusEl.textContent = msg;
+    console.log('[TTS]', msg);
+  }
+
+  function getSummaryText() {
+    const s = window.lastSummary; // reading the mirrored global
+    if (!s) return '';
+    const parts = [];
+    const order = [
+      ['what_is_it', 'What it is'],
+      ['how_to_use', 'How to use'],
+      ['max_adult_dose', 'Maximum adult dose'],
+      ['child_dosing', 'Child dosing'],
+      ['warnings_top', 'Important warnings'],
+      ['interactions', 'Drug interactions'],
+      ['common_side_effects', 'Common side effects'],
+      ['when_to_seek_help', 'When to seek help'],
+    ];
+    order.forEach(([key, label]) => { if (s[key]) parts.push(`${label}: ${s[key]}`); });
+    return parts.join('. ');
+  }
+
+  function chunkText(text, size = 180) {
+    const out = [];
+    let i = 0;
+    while (i < text.length) {
+      let end = Math.min(i + size, text.length);
+      const p = text.lastIndexOf('.', end);
+      if (p > i + 40) end = p + 1;
+      out.push(text.slice(i, end).trim());
+      i = end;
+    }
+    return out.filter(Boolean);
+  }
+
+  function speakSummary() {
+    const text = getSummaryText();
+    if (!text) { setStatus('No summary available.'); return; }
+
+    stopRequested = false;
+    speechSynthesis.cancel();  // clear any leftovers
+
+    const chunks = chunkText(text);
+    function speakNext() {
+      if (stopRequested) { setStatus('Stopped.'); return; }
+      if (!chunks.length) { setStatus('Finished.'); return; }
+
+      const u = new SpeechSynthesisUtterance(chunks.shift());
+      currentUtterance = u;
+
+      u.onstart = () => setStatus('Speaking…');
+      u.onend = () => {
+        if (stopRequested) { setStatus('Stopped.'); return; }  // ← key fix
+        speakNext();
+      };
+      u.onerror = (e) => {
+        if (stopRequested) { setStatus('Stopped.'); return; }
+        console.warn('[TTS] error', e);
+        setStatus('Error speaking; continuing…');
+        speakNext();
+      };
+
+      speechSynthesis.speak(u);
+    }
+    speakNext();
+  }
+
+  btnPlay?.addEventListener('click', speakSummary);
+  btnStop?.addEventListener('click', () => {
+    stopRequested = true;         // block the onend chain
+    try { speechSynthesis.cancel(); } catch {}
+    // If the engine doesn’t immediately cancel current utterance, also pause
+    try { speechSynthesis.pause(); } catch {}
+    currentUtterance = null;
+    setStatus('Stopped.');
+  });
+
+  // Optional shortcuts: Enter = Play, Esc = Stop
+  document.addEventListener('keydown', (e) => {
+    if (e.target && /input|textarea|select/i.test(e.target.tagName)) return;
+    if (e.key === 'Enter')  { e.preventDefault(); speakSummary(); }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      stopRequested = true;
+      try { speechSynthesis.cancel(); } catch {}
+      try { speechSynthesis.pause(); } catch {}
+      currentUtterance = null;
+      setStatus('Stopped.');
+    }
+  });
+})();
