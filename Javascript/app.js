@@ -1,3 +1,6 @@
+/** [ADDED] import Gemini helper (detect.html must load this file with type="module") */
+import { summarizeWithGemini } from "./gemini.js";
+
 // ---------- app.js ----------
 'use strict';
 
@@ -9,8 +12,13 @@ const previewWrap = document.getElementById('previewWrap');
 const statusEl    = document.getElementById('status');
 const results     = document.getElementById('results');
 const visionText  = document.getElementById('visionText');
+/** [ADDED] dedicated containers so we don’t overwrite each other */
+const aiSummary   = document.getElementById('aiSummary');
+const drugFacts   = document.getElementById('drugFacts');
 
 let imageBlob = null;
+/** [ADDED] simple “in flight” flag to avoid accidental double-runs */
+let isRunning = false;
 
 // ---------- Only query openFDA when a real drug name shows up ----------
 const DRUG_REGEX = /(motrin|advil|tylenol|aleve|aspirin|ibuprofen|acetaminophen|paracetamol|naproxen)/i;
@@ -41,6 +49,12 @@ analyzeBtn.addEventListener('click', runOCR);
 // ---------- OCR ----------
 async function runOCR() {
   if (!imageBlob) return alert('Choose an image first');
+  if (isRunning) return;              // [ADDED] block parallel runs
+  isRunning = true;
+
+  /** [ADDED] clear previous outputs so you don’t see duplicates */
+  if (aiSummary) aiSummary.innerHTML = '';
+  if (drugFacts) drugFacts.innerHTML = '';
 
   analyzeBtn.disabled = true;
   statusEl.textContent = 'Uploading to OCR.Space…';
@@ -85,6 +99,7 @@ async function runOCR() {
     statusEl.textContent = 'OCR failed: ' + err.message;
   } finally {
     analyzeBtn.disabled = false;
+    isRunning = false;                // [ADDED] release the lock
   }
 }
 
@@ -101,28 +116,61 @@ async function searchFDA(drugTerm) {
     const res = await fetch(url);
     const data = await res.json();
 
-    let html = `<h4>openFDA Results for "${escapeHtml(drugTerm)}"</h4>`;
+    /** [CHANGED] don’t write into #results (which owns the whole grid).
+        Instead, fill ONLY the small raw facts area (#drugFacts),
+        and keep it collapsible so the page stays “Gemini-first”. */
+    let fdaItem = null;
+    let factsHTML = '';
+
     if (data.results && data.results.length > 0) {
-      html += '<ul>';
-      data.results.forEach(item => {
-        const bn = item.openfda?.brand_name?.join(', ') || '—';
-        const gn = item.openfda?.generic_name?.join(', ') || '—';
-        const ai = item.active_ingredient?.join(', ') || item.openfda?.substance_name?.join(', ') || '—';
-        const dosage = item.dosage_and_administration?.[0] || '';
-        html += `<li>
-          <strong>Brand:</strong> ${escapeHtml(bn)}<br>
-          <strong>Generic:</strong> ${escapeHtml(gn)}<br>
-          <strong>Active ingredient:</strong> ${escapeHtml(ai)}<br>
-          ${dosage ? `<details><summary>Dosage & Administration</summary><div style="white-space: pre-wrap; margin-top:4px;">${escapeHtml(dosage)}</div></details>` : ''}
-        </li>`;
-      });
-      html += '</ul>';
+      fdaItem = data.results[0];
+
+      const bn = fdaItem.openfda?.brand_name?.join(', ') || '—';
+      const gn = fdaItem.openfda?.generic_name?.join(', ') || '—';
+      const ai = fdaItem.active_ingredient?.join(', ')
+              || fdaItem.openfda?.substance_name?.join(', ') || '—';
+      const dosage = fdaItem.dosage_and_administration?.[0] || '';
+
+      factsHTML = `
+        <details>
+          <summary>View raw label facts (openFDA)</summary>
+          <div style="margin-top:10px">
+            <strong>Brand:</strong> ${escapeHtml(bn)}<br>
+            <strong>Generic:</strong> ${escapeHtml(gn)}<br>
+            <strong>Active ingredient:</strong> ${escapeHtml(ai)}<br>
+            ${dosage ? `<details style="margin-top:6px"><summary>Dosage & Administration</summary>
+              <div style="white-space: pre-wrap; margin-top:4px;">${escapeHtml(dosage)}</div>
+            </details>` : ''}
+          </div>
+        </details>
+      `;
     } else {
-      html += '<p>No results found.</p>';
+      factsHTML = '<p>No label facts found in openFDA.</p>';
     }
 
-    results.innerHTML += html;
+    if (drugFacts) drugFacts.innerHTML = factsHTML;   // [CHANGED] write to #drugFacts only
     statusEl.textContent = 'openFDA search done!';
+
+    /** [ADDED] Gemini summary: primary content (professional & clean) */
+    if (fdaItem) {
+      try {
+        statusEl.textContent = 'Summarizing with Gemini…';
+        if (aiSummary) aiSummary.innerHTML = ''; // clear any old content
+
+        const ocrText = document.querySelector('#visionText pre')?.textContent || '';
+        const summary = await summarizeWithGemini({ ocrText, fdaItem });
+
+        renderAISummary(summary); // renders into #aiSummary
+        statusEl.textContent = 'Gemini summary ready!';
+      } catch (e) {
+        console.error(e);
+        if (aiSummary) {
+          aiSummary.innerHTML = `<p class="warnbox">Couldn’t get Gemini summary: ${escapeHtml(e.message)}</p>`;
+        }
+        statusEl.textContent = 'Gemini summary failed.';
+      }
+    }
+
   } catch (err) {
     console.error(err);
     statusEl.textContent = 'openFDA search failed: ' + err.message;
@@ -159,4 +207,31 @@ function escapeHtml(s) {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
+}
+
+/** [ADDED] Render the Gemini JSON into the right column, styled and concise */
+function renderAISummary(s) {
+  const safe = (x) => escapeHtml(x || "Not specified in label");
+  const section = (title, body) => `
+    <div class="card" style="margin-bottom:12px">
+      <h4 style="margin:0 0 6px">${title}</h4>
+      <div style="white-space:pre-wrap">${safe(body)}</div>
+    </div>`;
+
+  /** [ADDED] professional heading + sections; Gemini is the star of the page */
+  const html = `
+    <h3 style="margin-top:0">Medicine Summary</h3>
+    ${section("What is it?", s.what_is_it)}
+    ${section("How to use", s.how_to_use)}
+    ${section("Max adult dose", s.max_adult_dose)}
+    ${section("Child dosing", s.child_dosing)}
+    ${section("Important warnings", s.warnings_top)}
+    ${section("Interactions", s.interactions)}
+    ${section("Common side effects", s.common_side_effects)}
+    ${section("When to seek help", s.when_to_seek_help)}
+  `;
+
+  if (aiSummary) {
+    aiSummary.innerHTML = html;
+  }
 }
