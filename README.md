@@ -1,6 +1,6 @@
 # PillGuide 💊
 
-An AI-powered medication information application developed
+Medication information application using AI, developed
 during HackTrent 2025, designed to make medication information
 more accessible and easier to understand.
 
